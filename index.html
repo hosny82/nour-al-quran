@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>نور القرآن</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b3d2e">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#07261d;color:#f3ecd8;padding-bottom:190px}
+header{position:sticky;top:0;background:#0b3d2e;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:10}
+h1{font-size:20px;margin:0;flex:1;color:#e9c46a}
+button,select,input{font:inherit;color:inherit;background:#124f3c;border:1px solid #2c6e57;border-radius:10px;padding:10px}
+#support{color:#ffd76a;border:2px solid #ffd76a;font-weight:700;font-size:18px;animation:p 1.6s infinite}
+@keyframes p{50%{transform:scale(1.07);box-shadow:0 0 14px #ffd76a}}
+@media(prefers-reduced-motion:reduce){#support{animation:none}}
+#q{width:100%}
+main{padding:10px}
+.card{display:flex;align-items:center;gap:10px;background:#0e3b2e;border-radius:14px;padding:10px;margin-bottom:8px}
+.card>button.name{flex:1;text-align:start;background:none;border:0}
+img{width:52px;height:52px;border-radius:50%;object-fit:cover}
+a{color:#e9c46a}
+#player{position:fixed;bottom:62px;left:0;right:0;background:#0b3d2e;padding:6px;text-align:center;font-size:13px;z-index:9}
+audio{width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b3d2e;z-index:10}
+nav button{flex:1;border:0;border-radius:0;background:none;font-size:13px}
+nav button.on{color:#e9c46a;border-top:2px solid #e9c46a}
+.dk{line-height:2;text-align:center;flex-direction:column}
+code{word-break:break-all;direction:ltr;display:block}
+.err{color:#ff8a8a;text-align:center;padding:20px}
+.spin{text-align:center;padding:20px;color:#e9c46a}
+</style>
+</head>
+<body>
+<header>
+  <h1>نور القرآن</h1>
+  <button id="support"></button>
+  <select id="lang">
+    <option value="ar">ع</option>
+    <option value="fr">FR</option>
+    <option value="en">EN</option>
+  </select>
+  <input id="q" type="search">
+</header>
+<main id="m"></main>
+<div id="player" hidden>
+  <div id="now"></div>
+  <audio id="au" controls preload="none"></audio>
+</div>
+<nav id="nav"></nav>
+<script>
+const API = "https://way2quran.com/api/public/v1";
+const ADDR = "0x394943D5Ff0a36Ab9255d65F452413b2833Bee30";
+const TIMEOUT = 15000;
+
+const T = {
+  ar: {home:"🏠 الرئيسية",rec:"🎙️ القرّاء",adhkar:"📿 الأذكار",fav:"⭐ المفضلة",support:"دعم المطوّر",search:"ابحث…",load:"جارٍ التحميل…",err:"تعذّر الاتصال. تحقق من الإنترنت.",empty:"لا يوجد شيء هنا",copy:"نسخ العنوان",done:"تم النسخ",warn:"أرسل USDT على شبكة BSC (BEP20) فقط",welcome:"استمع إلى القرآن الكريم بروايتي حفص وقالون",retry:"إعادة المحاولة"},
+  fr: {home:"🏠 Accueil",rec:"🎙️ Récitateurs",adhkar:"📿 Adhkar",fav:"⭐ Favoris",support:"Soutenir le développeur",search:"Rechercher…",load:"Chargement…",err:"Connexion impossible. Vérifiez Internet.",empty:"Rien ici",copy:"Copier l’adresse",done:"Copié",warn:"Envoyez uniquement des USDT sur le réseau BSC (BEP20)",welcome:"Écoutez le Coran (Hafs et Qalun)",retry:"Réessayer"},
+  en: {home:"🏠 Home",rec:"🎙️ Reciters",adhkar:"📿 Adhkar",fav:"⭐ Favorites",support:"Support the developer",search:"Search…",load:"Loading…",err:"Connection failed. Check the internet.",empty:"Nothing here",copy:"Copy address",done:"Copied",warn:"Send only USDT on the BSC (BEP20) network",welcome:"Listen to the Quran (Hafs and Qalun)",retry:"Retry"}
+};
+
+const DK = [
+  ["سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", 100],
+  ["أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", 100],
+  ["لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", 10],
+  ["لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", 10],
+  ["اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", 10]
+];
+
+const $ = i => document.getElementById(i);
+const au = $("au");
+const get = (k, d) => { try { return JSON.parse(localStorage[k]); } catch { return d; } };
+const put = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch {} };
+
+let lang = get("lang", "ar");
+let favs = get("favs", []);
+let view = "home";
+let list = [];
+let surahs = [];
+let seq = 0;
+
+const t = k => (T[lang] && T[lang][k]) || k;
+const nm = x => lang === "ar" ? (x.nameAr || x.nameEn || "") : (x.nameEn || x.nameAr || "");
+const el = (tag, txt, props) => {
+  const e = Object.assign(document.createElement(tag), props || {});
+  if (txt != null) e.textContent = txt;
+  return e;
+};
+const add = (...n) => $("m").append(...n);
+
+async function api(p) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
+  try {
+    const r = await fetch(API + p, { signal: ctrl.signal });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    if (j.status !== "success") throw new Error("API error");
+    return j;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function reciters() {
+  if (list.length) return list;
+  const a = [];
+  let p = 1, n = 1;
+  do {
+    const j = await api("/reciters?pageSize=100&page=" + p);
+    if (!Array.isArray(j.data)) throw new Error("Bad data");
+    a.push(...j.data);
+    n = (j.pagination && j.pagination.totalPages) || 1;
+  } while (++p <= n);
+  return (list = a);
+}
+
+function card(r) {
+  const c = el("div", null, { className: "card" });
+  if (r.photoUrl) c.append(el("img", null, { src: r.photoUrl, alt: "", loading: "lazy" }));
+  const isFav = favs.some(f => f.slug === r.slug);
+  const s = el("button", isFav ? "★" : "☆");
+  s.onclick = () => {
+    favs = isFav ? favs.filter(f => f.slug !== r.slug) : [...favs, r];
+    put("favs", favs);
+    render();
+  };
+  const nameBtn = el("button", nm(r), { className: "name" });
+  nameBtn.onclick = () => open_(r);
+  c.append(nameBtn);
+  if (r.pageUrl) c.append(el("a", "Way2Quran", { href: r.pageUrl, target: "_blank", rel: "noopener" }));
+  c.append(s);
+  return c;
+}
+
+function errBlock(msg, retry) {
+  const wrap = el("div", null, { className: "err" });
+  wrap.append(el("p", msg));
+  if (retry) {
+    const b = el("button", t("retry"));
+    b.onclick = retry;
+    wrap.append(b);
+  }
+  return wrap;
+}
+
+async function open_(r) {
+  const id = ++seq;
+  $("m").replaceChildren(el("p", t("load"), { className: "spin" }));
+  try {
+    const d = (await api("/reciters/" + r.slug)).data;
+    if (!surahs.length) {
+      const s = await api("/surahs");
+      surahs = Array.isArray(s.data) ? s.data : [];
+    }
+    if (id !== seq) return;
+
+    const recitations = Array.isArray(d.recitations) ? d.recitations : [];
+    const recs = recitations.filter(x => /hafs|qalu?n|qaloon/i.test(x.slug || ""));
+    $("m").replaceChildren(card(r));
+    if (!recs.length) {
+      add(el("p", t("empty")));
+      return;
+    }
+    const sel = el("select");
+    const box = el("div");
+    recs.forEach((x, i) => sel.append(el("option", nm(x) + (x.style ? " · " + x.style : ""), { value: i })));
+
+    const renderSurahs = () => {
+      const x = recs[sel.value];
+      const arr = Array.isArray(x.surahs) ? x.surahs : [];
+      box.replaceChildren(...arr.map(n => {
+        const s = surahs[n - 1];
+        const c = el("div", null, { className: "card" });
+        const label = "▶ " + n + ". " + (s ? nm(s) : "");
+        const b = el("button", label, { className: "name" });
+        b.onclick = () => play(r, x, n);
+        c.append(b);
+        return c;
+      }));
+    };
+    sel.onchange = renderSurahs;
+    add(sel, box);
+    renderSurahs();
+  } catch {
+    if (id === seq) $("m").replaceChildren(errBlock(t("err"), () => open_(r)));
+  }
+}
+
+async function play(r, x, n) {
+  $("player").hidden = false;
+  $("now").textContent = t("load");
+  try {
+    const style = x.style || "none";
+    const d = (await api(`/audio/${r.slug}/${x.slug}/${n}?style=${encodeURIComponent(style)}`)).data;
+    if (!d || !d.url) throw new Error("No url");
+    au.src = d.url;
+    const s = surahs[n - 1];
+    const title = (s ? nm(s) : String(n)) + " — ";
+    const now = $("now");
+    now.replaceChildren(title);
+    if (d.credit && d.credit.text && d.credit.url) {
+      now.append(el("a", d.credit.text, { href: d.credit.url, target: "_blank", rel: "noopener" }));
+    }
+    au.play().catch(() => {});
+    au.onended = () => {
+      const arr = Array.isArray(x.surahs) ? x.surahs : [];
+      const nx = arr[arr.indexOf(n) + 1];
+      if (nx) play(r, x, nx);
+    };
+    au.onerror = () => { $("now").textContent = t("err"); };
+  } catch {
+    $("now").textContent = t("err");
+  }
+}
+
+function support() {
+  seq++;
+  const c = el("div", null, { className: "card dk" });
+  c.append(el("h2", t("support")));
+  c.append(el("b", "USDT · BSC (BEP20)"));
+  c.append(el("code", ADDR));
+  const b = el("button", t("copy"));
+  b.onclick = () => {
+    const done = () => { b.textContent = t("done"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ADDR).then(done).catch(() => {});
+    } else {
+      try { document.execCommand("copy"); done(); } catch {}
+    }
+  };
+  c.append(b);
+  c.append(el("p", t("warn")));
+  $("m").replaceChildren(c);
+}
+
+async function render() {
+  const id = ++seq;
+  const q = $("q").value.trim().toLowerCase();
+
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  $("support").textContent = "💛 " + t("support");
+  $("q").placeholder = t("search");
+
+  const navBtns = ["home", "rec", "adhkar", "fav"].map(v => {
+    const b = el("button", t(v), { className: v === view ? "on" : "" });
+    b.onclick = () => { view = v; render(); };
+    return b;
+  });
+  $("nav").replaceChildren(...navBtns);
+  $("m").replaceChildren();
+
+  if (view === "home") {
+    add(el("p", t("welcome")));
+    return;
+  }
+
+  if (view === "adhkar") {
+    DK.forEach(([x, n]) => {
+      const c = el("div", null, { className: "card dk" });
+      let k = 0;
+      const b = el("button", "0 / " + n);
+      b.onclick = () => { k = k < n ? k + 1 : 0; b.textContent = k + " / " + n; };
+      c.append(el("div", x, { dir: "rtl" }), b);
+      add(c);
+    });
+    return;
+  }
+
+  $("m").append(el("p", t("load"), { className: "spin" }));
+  try {
+    const a = view === "fav" ? favs : await reciters();
+    if (id !== seq) return;
+    const filtered = a.filter(r =>
+      ((r.nameAr || "") + (r.nameEn || "")).toLowerCase().includes(q)
+    );
+    $("m").replaceChildren();
+    if (filtered.length) {
+      add(...filtered.map(card));
+    } else {
+      add(el("p", t("empty")));
+    }
+  } catch {
+    if (id === seq) {
+      $("m").replaceChildren(errBlock(t("err"), () => render()));
+    }
+  }
+}
+
+$("support").onclick = support;
+$("lang").value = lang;
+$("lang").onchange = e => { lang = e.target.value; put("lang", lang); render(); };
+$("q").oninput = () => {
+  if (view === "adhkar") view = "rec";
+  render();
+};
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});
+}
+render();
+</script>
+</body>
+</html>
