@@ -31,7 +31,10 @@ nav button.on{color:#e9c46a;border-top:2px solid #e9c46a}
 code{word-break:break-all;direction:ltr;display:block}
 .err{color:#ff8a8a;text-align:center;padding:20px}
 .spin{text-align:center;padding:20px;color:#e9c46a}
-  #lang{background:#f3ecd8;color:#07261d;border:1px solid #e9c46a;font-size:18px}
+  #lang{background:#f3ecd8;background-size:cover;background-position:center;border:1px solid #e9c46a;border-radius:10px;padding:0;width:66px;height:44px;min-width:66px}
+html[lang="ar"] #lang{background-image:url("https://flagcdn.com/w160/sa.png")}
+html[lang="fr"] #lang{background-image:url("https://flagcdn.com/w160/fr.png")}
+html[lang="en"] #lang{background-image:url("https://flagcdn.com/w160/gb.png")}
 </style>
 </head>
 <body>
@@ -39,11 +42,11 @@ code{word-break:break-all;direction:ltr;display:block}
   <h1>نور القرآن</h1>
   <button id="support"></button>
   
-    <select id="lang">
-  <option value="ar">🇸🇦</option>
-  <option value="fr">🇫🇷</option>
-  <option value="en">🇬🇧</option>
-</select>
+  <button id="lang" aria-label="Language"></button>  
+  
+  
+  
+
     
     
 
@@ -297,7 +300,12 @@ async function render() {
 $("support").onclick = support;
 $("lang").value = lang;
 $("lang").onchange = e => { lang = e.target.value; put("lang", lang); render(); };
-$("q").oninput = () => {
+$("lang").onclick = () => {
+  lang = lang === "ar" ? "fr" : lang === "fr" ? "en" : "ar";
+  put("lang", lang);
+  render();
+};
+  $("q").oninput = () => {
   if (view === "adhkar") view = "rec";
   render();
 };
