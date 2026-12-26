@@ -119,7 +119,7 @@ async function reciters() {
 
 function card(r) {
   const c = el("div", null, { className: "card" });
-  if (r.photoUrl) c.append(el("img", null, { src: r.photoUrl, alt: "", loading: "lazy" }));
+  if (false) c.append(el("img", null, { src: r.photoUrl, alt: "", loading: "lazy" }));
   const isFav = favs.some(f => f.slug === r.slug);
   const s = el("button", isFav ? "★" : "☆");
   s.onclick = () => {
@@ -245,7 +245,7 @@ async function render() {
   $("support").textContent = "💛 " + t("support");
   $("q").placeholder = t("search");
 
-  const navBtns = ["home", "rec", "adhkar", "fav"].map(v => {
+  const navBtns = ["rec", "adhkar", "fav"].map(v => {
     const b = el("button", t(v), { className: v === view ? "on" : "" });
     b.onclick = () => { view = v; render(); };
     return b;
