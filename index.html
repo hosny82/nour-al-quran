@@ -253,10 +253,9 @@ async function render() {
   $("nav").replaceChildren(...navBtns);
   $("m").replaceChildren();
 
-  if (view === "rec") {
-    add(el("p", t("welcome")));
-    return;
-  }
+    
+    
+  
 
   if (view === "adhkar") {
     DK.forEach(([x, n]) => {
