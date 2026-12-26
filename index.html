@@ -22,8 +22,13 @@ main{padding:10px}
 .card>button.name{flex:1;text-align:start;background:none;border:0}
 img{width:52px;height:52px;border-radius:50%;object-fit:cover}
 a{color:#e9c46a}
-#player{position:fixed;bottom:62px;left:0;right:0;background:#0b3d2e;padding:6px;text-align:center;font-size:13px;z-index:9}
-audio{width:100%}
+
+#player{position:fixed;bottom:62px;left:0;right:0;background:#0b3d2e;border-top:1px solid #2c6e57;padding:8px 12px;text-align:center;font-size:13px;z-index:9;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
+#now{margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbar{display:flex;align-items:center;gap:8px}
+#pp{width:42px;height:42px;min-width:42px;border-radius:50%;background:#e9c46a;color:#07261d;border:0;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0}
+#seek{flex:1;accent-color:#e9c46a;height:6px;padding:0;background:transparent;border:0}
+#cur,#dur{font-size:12px;color:#c9bfa6;min-width:36px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b3d2e;z-index:10}
 nav button{flex:1;border:0;border-radius:0;background:none;font-size:13px}
 nav button.on{color:#e9c46a;border-top:2px solid #e9c46a}
@@ -53,10 +58,19 @@ html[lang="en"] #lang{background-image:url("https://flagcdn.com/w160/gb.png")}
   <input id="q" type="search">
 </header>
 <main id="m"></main>
-<div id="player" hidden>
+
+ <div id="player" hidden>
   <div id="now"></div>
-  <audio id="au" controls preload="none"></audio>
-</div>
+  <div class="pbar">
+    <button id="pp" aria-label="Play">▶</button>
+    <span id="cur">0:00</span>
+    <input id="seek" type="range" min="0" max="100" value="0">
+    <span id="dur">0:00</span>
+  </div>
+  <audio id="au" preload="none"></audio>
+</div> 
+  
+
 <nav id="nav"></nav>
 <script>
 const API = "https://way2quran.com/api/public/v1";
@@ -296,7 +310,20 @@ async function render() {
     }
   }
 }
-
+const fmt = s => { s = Math.floor(+s || 0); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
+$("pp").onclick = () => { if (au.paused) au.play().catch(()=>{}); else au.pause(); };
+au.onplay = () => { $("pp").textContent = "⏸"; };
+au.onpause = () => { $("pp").textContent = "▶"; };
+au.ontimeupdate = () => {
+  if (au.duration) {
+    $("seek").value = (au.currentTime / au.duration) * 100;
+    $("cur").textContent = fmt(au.currentTime);
+  }
+};
+au.onloadedmetadata = () => { $("dur").textContent = fmt(au.duration); };
+$("seek").oninput = () => {
+  if (au.duration) au.currentTime = ($("seek").value / 100) * au.duration;
+};
 $("support").onclick = support;
 $("lang").value = lang;
 $("lang").onchange = e => { lang = e.target.value; put("lang", lang); render(); };
