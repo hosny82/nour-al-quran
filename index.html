@@ -37,11 +37,15 @@ code{word-break:break-all;direction:ltr;display:block}
 <header>
   <h1>نور القرآن</h1>
   <button id="support"></button>
-  <select id="lang">
-    <option value="ar">ع</option>
-    <option value="fr">FR</option>
-    <option value="en">EN</option>
-  </select>
+  
+    <select id="lang">
+  <option value="ar">🇸🇦</option>
+  <option value="fr">🇫🇷</option>
+  <option value="en">🇬🇧</option>
+</select>
+    
+    
+
   <input id="q" type="search">
 </header>
 <main id="m"></main>
@@ -158,7 +162,7 @@ async function open_(r) {
     if (id !== seq) return;
 
     const recitations = Array.isArray(d.recitations) ? d.recitations : [];
-    const recs = recitations.filter(x => /hafs|qalu?n|qaloon/i.test(x.slug || ""));
+    const recs = recitations.filter(x => /hafs|qal/i.test(x.slug || ""));
     $("m").replaceChildren(card(r));
     if (!recs.length) {
       add(el("p", t("empty")));
