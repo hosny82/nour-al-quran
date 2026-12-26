@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#07261d;color:#f3ecd8;padding-bottom:190px}
+body{margin:0;font-family:system-ui,sans-serif;background:#07261d;color:#f3ecd8;padding-bottom:80px}
 header{position:sticky;top:0;background:#0b3d2e;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:10}
 h1{font-size:20px;margin:0;flex:1;color:#e9c46a}
 button,select,input{font:inherit;color:inherit;background:#124f3c;border:1px solid #2c6e57;border-radius:10px;padding:10px}
@@ -23,12 +23,15 @@ main{padding:10px}
 img{width:52px;height:52px;border-radius:50%;object-fit:cover}
 a{color:#e9c46a}
 
-#player{position:fixed;bottom:62px;left:0;right:0;background:#0b3d2e;border-top:1px solid #2c6e57;padding:8px 12px;text-align:center;font-size:13px;z-index:9;box-shadow:0 -4px 16px rgba(0,0,0,.4)}
-#now{margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pbar{display:flex;align-items:center;gap:8px}
-#pp{width:42px;height:42px;min-width:42px;border-radius:50%;background:#e9c46a;color:#07261d;border:0;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0}
-#seek{flex:1;accent-color:#e9c46a;height:6px;padding:0;background:transparent;border:0}
-#cur,#dur{font-size:12px;color:#c9bfa6;min-width:36px}
+#player{position:fixed;inset:0;z-index:20;background:#0b3d2e;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));overflow:auto;text-align:center}
+#player[hidden]{display:none}
+#back{align-self:flex-start;font-size:22px}
+#logo{width:min(92vw,460px);height:auto;max-height:46vh;border-radius:0;object-fit:contain}
+#now{font-size:20px;color:#e9c46a}
+.pbar,.ctl{width:100%;max-width:460px;display:flex;align-items:center;justify-content:center;gap:14px;direction:ltr}
+#pp{width:68px;height:68px;border-radius:50%;background:#e9c46a;color:#07261d;border:0;font-size:26px}
+#seek{flex:1;accent-color:#e9c46a;padding:0;border:0;background:transparent}
+.ctl button.on{background:#e9c46a;color:#07261d}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b3d2e;z-index:10}
 nav button{flex:1;border:0;border-radius:0;background:none;font-size:13px}
 nav button.on{color:#e9c46a;border-top:2px solid #e9c46a}
@@ -36,7 +39,7 @@ nav button.on{color:#e9c46a;border-top:2px solid #e9c46a}
 code{word-break:break-all;direction:ltr;display:block}
 .err{color:#ff8a8a;text-align:center;padding:20px}
 .spin{text-align:center;padding:20px;color:#e9c46a}
-  #lang{background:#f3ecd8;background-size:cover;background-position:center;border:1px solid #e9c46a;border-radius:10px;padding:0;width:66px;height:44px;min-width:66px}
+#lang{background:#f3ecd8;background-size:cover;background-position:center;border:1px solid #e9c46a;border-radius:10px;padding:0;width:66px;height:44px;min-width:66px}
 html[lang="ar"] #lang{background-image:url("https://flagcdn.com/w160/sa.png")}
 html[lang="fr"] #lang{background-image:url("https://flagcdn.com/w160/fr.png")}
 html[lang="en"] #lang{background-image:url("https://flagcdn.com/w160/gb.png")}
@@ -46,30 +49,19 @@ html[lang="en"] #lang{background-image:url("https://flagcdn.com/w160/gb.png")}
 <header>
   <h1>نور القرآن</h1>
   <button id="support"></button>
-  
-  <button id="lang" aria-label="Language"></button>  
-  
-  
-  
-
-    
-    
-
+  <button id="lang" aria-label="Language"></button>
   <input id="q" type="search">
 </header>
 <main id="m"></main>
 
- <div id="player" hidden>
+<div id="player" hidden>
+  <button id="back" aria-label="Back">➜</button>
+  <img id="logo" src="logo.png" alt="نور القرآن">
   <div id="now"></div>
-  <div class="pbar">
-    <button id="pp" aria-label="Play">▶</button>
-    <span id="cur">0:00</span>
-    <input id="seek" type="range" min="0" max="100" value="0">
-    <span id="dur">0:00</span>
-  </div>
+  <div class="pbar"><span id="cur">0:00</span><input id="seek" type="range" min="0" max="100" value="0"><span id="dur">0:00</span></div>
+  <div class="ctl"><button id="one" aria-label="Repeat one">🔂</button><button id="prev" aria-label="Previous">⏮</button><button id="pp" aria-label="Play">▶</button><button id="next" aria-label="Next">⏭</button><button id="all" aria-label="Repeat all">🔁</button></div>
   <audio id="au" preload="none"></audio>
-</div> 
-  
+</div>
 
 <nav id="nav"></nav>
 <script>
@@ -78,9 +70,9 @@ const ADDR = "0x394943D5Ff0a36Ab9255d65F452413b2833Bee30";
 const TIMEOUT = 15000;
 
 const T = {
-  ar: {home:"🏠 الرئيسية",rec:"🎙️ القرّاء",adhkar:"📿 الأذكار",fav:"⭐ المفضلة",support:"دعم المطوّر",search:"ابحث…",load:"جارٍ التحميل…",err:"تعذّر الاتصال. تحقق من الإنترنت.",empty:"لا يوجد شيء هنا",copy:"نسخ العنوان",done:"تم النسخ",warn:"أرسل USDT على شبكة BSC (BEP20) فقط",welcome:"استمع إلى القرآن الكريم بروايتي حفص وقالون",retry:"إعادة المحاولة"},
-  fr: {home:"🏠 Accueil",rec:"🎙️ Récitateurs",adhkar:"📿 Adhkar",fav:"⭐ Favoris",support:"Soutenir le développeur",search:"Rechercher…",load:"Chargement…",err:"Connexion impossible. Vérifiez Internet.",empty:"Rien ici",copy:"Copier l’adresse",done:"Copié",warn:"Envoyez uniquement des USDT sur le réseau BSC (BEP20)",welcome:"Écoutez le Coran (Hafs et Qalun)",retry:"Réessayer"},
-  en: {home:"🏠 Home",rec:"🎙️ Reciters",adhkar:"📿 Adhkar",fav:"⭐ Favorites",support:"Support the developer",search:"Search…",load:"Loading…",err:"Connection failed. Check the internet.",empty:"Nothing here",copy:"Copy address",done:"Copied",warn:"Send only USDT on the BSC (BEP20) network",welcome:"Listen to the Quran (Hafs and Qalun)",retry:"Retry"}
+  ar: {home:"🏠 الرئيسية",rec:"🎙️ القرّاء",adhkar:"📿 الأذكار",fav:"⭐ المفضلة",support:"دعم المطوّر",search:"ابحث…",load:"جارٍ التحميل…",err:"تعذّر الاتصال. تحقق من الإنترنت.",empty:"لا يوجد شيء هنا",copy:"نسخ العنوان",done:"تم النسخ",warn:"أرسل USDT على شبكة BSC (BEP20) فقط",welcome:"استمع إلى القرآن الكريم برواية حفص",retry:"إعادة المحاولة"},
+  fr: {home:"🏠 Accueil",rec:"🎙️ Récitateurs",adhkar:"📿 Adhkar",fav:"⭐ Favoris",support:"Soutenir le développeur",search:"Rechercher…",load:"Chargement…",err:"Connexion impossible. Vérifiez Internet.",empty:"Rien ici",copy:"Copier l’adresse",done:"Copié",warn:"Envoyez uniquement des USDT sur le réseau BSC (BEP20)",welcome:"Écoutez le Coran (Hafs)",retry:"Réessayer"},
+  en: {home:"🏠 Home",rec:"🎙️ Reciters",adhkar:"📿 Adhkar",fav:"⭐ Favorites",support:"Support the developer",search:"Search…",load:"Loading…",err:"Connection failed. Check the internet.",empty:"Nothing here",copy:"Copy address",done:"Copied",warn:"Send only USDT on the BSC (BEP20) network",welcome:"Listen to the Quran (Hafs)",retry:"Retry"}
 };
 
 const DK = [
@@ -141,7 +133,6 @@ async function reciters() {
 
 function card(r) {
   const c = el("div", null, { className: "card" });
-  if (false) c.append(el("img", null, { src: r.photoUrl, alt: "", loading: "lazy" }));
   const isFav = favs.some(f => f.slug === r.slug);
   const s = el("button", isFav ? "★" : "☆");
   s.onclick = () => {
@@ -180,7 +171,7 @@ async function open_(r) {
     if (id !== seq) return;
 
     const recitations = Array.isArray(d.recitations) ? d.recitations : [];
-    const recs = recitations.filter(x => /hafs|qal/i.test(x.slug || ""));
+    const recs = recitations.filter(x => /hafs/i.test(x.slug || "") && Array.isArray(x.surahs) && x.surahs.length === 114);
     $("m").replaceChildren(card(r));
     if (!recs.length) {
       add(el("p", t("empty")));
@@ -192,8 +183,7 @@ async function open_(r) {
 
     const renderSurahs = () => {
       const x = recs[sel.value];
-      const arr = Array.isArray(x.surahs) ? x.surahs : [];
-      box.replaceChildren(...arr.map(n => {
+      box.replaceChildren(...x.surahs.map(n => {
         const s = surahs[n - 1];
         const c = el("div", null, { className: "card" });
         const label = "▶ " + n + ". " + (s ? nm(s) : "");
@@ -211,12 +201,28 @@ async function open_(r) {
   }
 }
 
+let cur = null, rep = "", req = 0;
+function step(d) {
+  if (!cur) return;
+  const a = cur.x.surahs, i = a.indexOf(cur.n) + d;
+  const n = rep === "all" ? a[(i + a.length) % a.length] : a[i];
+  if (n) play(cur.r, cur.x, n);
+}
+function closePlayer() { req++; au.pause(); $("player").hidden = true; }
+
 async function play(r, x, n) {
-  $("player").hidden = false;
+  const id = ++req;
+  cur = { r, x, n };
+  au.pause();
+  au.removeAttribute("src");
+  $("seek").value = 0;
+  $("cur").textContent = $("dur").textContent = "0:00";
+  if ($("player").hidden) { history.pushState({ p: 1 }, ""); $("player").hidden = false; }
   $("now").textContent = t("load");
   try {
     const style = x.style || "none";
     const d = (await api(`/audio/${r.slug}/${x.slug}/${n}?style=${encodeURIComponent(style)}`)).data;
+    if (id !== req) return;
     if (!d || !d.url) throw new Error("No url");
     au.src = d.url;
     const s = surahs[n - 1];
@@ -227,14 +233,10 @@ async function play(r, x, n) {
       now.append(el("a", d.credit.text, { href: d.credit.url, target: "_blank", rel: "noopener" }));
     }
     au.play().catch(() => {});
-    au.onended = () => {
-      const arr = Array.isArray(x.surahs) ? x.surahs : [];
-      const nx = arr[arr.indexOf(n) + 1];
-      if (nx) play(r, x, nx);
-    };
+    au.onended = () => { if (rep === "one") au.play(); else step(1); };
     au.onerror = () => { $("now").textContent = t("err"); };
   } catch {
-    $("now").textContent = t("err");
+    if (id === req) $("now").textContent = t("err");
   }
 }
 
@@ -275,10 +277,6 @@ async function render() {
   $("nav").replaceChildren(...navBtns);
   $("m").replaceChildren();
 
-    
-    
-  
-
   if (view === "adhkar") {
     DK.forEach(([x, n]) => {
       const c = el("div", null, { className: "card dk" });
@@ -310,6 +308,7 @@ async function render() {
     }
   }
 }
+
 const fmt = s => { s = Math.floor(+s || 0); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
 $("pp").onclick = () => { if (au.paused) au.play().catch(()=>{}); else au.pause(); };
 au.onplay = () => { $("pp").textContent = "⏸"; };
@@ -325,14 +324,20 @@ $("seek").oninput = () => {
   if (au.duration) au.currentTime = ($("seek").value / 100) * au.duration;
 };
 $("support").onclick = support;
-$("lang").value = lang;
-$("lang").onchange = e => { lang = e.target.value; put("lang", lang); render(); };
+$("back").onclick = () => history.back();
+window.onpopstate = closePlayer;
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+for (const k of ["one", "all"]) $(k).onclick = () => {
+  rep = rep === k ? "" : k;
+  for (const b of ["one", "all"]) $(b).classList.toggle("on", rep === b);
+};
 $("lang").onclick = () => {
   lang = lang === "ar" ? "fr" : lang === "fr" ? "en" : "ar";
   put("lang", lang);
   render();
 };
-  $("q").oninput = () => {
+$("q").oninput = () => {
   if (view === "adhkar") view = "rec";
   render();
 };
