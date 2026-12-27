@@ -1,4 +1,4 @@
-<!doctype html>
+const CACHE = "noor-quran-v5";
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -152,7 +152,7 @@ async function loadReciters() {
     n = (j.pagination && j.pagination.totalPages) || 1;
   } while (++p <= n);
 
-  let saved = get("full", null);
+    let saved = get("full2", null);
   if (!saved || !saved.map || Date.now() - saved.time > 7 * 864e5) saved = { time: Date.now(), map: {} };
   let i = 0, done = 0, failed = 0;
   const worker = async () => {
@@ -170,7 +170,7 @@ async function loadReciters() {
     }
   };
   await Promise.all([1, 2, 3, 4].map(worker));
-  put("full", saved);
+    put("full2", saved);
   const full = a.filter(r => saved.map[r.slug]);
   if (!full.length && failed) throw new Error("Check failed");
   if (!failed) list = full;
@@ -222,6 +222,10 @@ async function open_(r) {
     const recs = recitations.filter(isFull);
     $("m").replaceChildren(card(r));
     if (!recs.length) {
+            // إزالة القارئ الذي لم تعد له تلاوة كاملة بحفص من القائمة المحفوظة
+      const saved = get("full2", null);
+      if (saved && saved.map) { saved.map[r.slug] = false; put("full2", saved); }
+      list = list.filter(x => x.slug !== r.slug);
       add(el("p", t("empty")));
       return;
     }
