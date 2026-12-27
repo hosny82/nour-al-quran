@@ -1,4 +1,4 @@
-const CACHE = "noor-quran-v4";
+const CACHE = "noor-quran-v5";
 const F = ["./", "index.html", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", e => {
