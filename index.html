@@ -380,5 +380,37 @@ render();
   });
 })();
 </script>
+  <script>
+(() => {
+  const p = document.getElementById("player");
+  const s = document.getElementById("support");
+  const l = document.getElementById("lang");
+  const q = document.getElementById("q");
+  const back = document.getElementById("back");
+  const bar = document.createElement("div");
+  bar.style.cssText = "width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px";
+  p.prepend(bar);
+  bar.append(back);
+
+  new MutationObserver(() => {
+    if (p.hidden) q.before(s, l);
+    else bar.append(s, l);
+  }).observe(p, { attributes: true, attributeFilter: ["hidden"] });
+
+  s.onclick = () => {
+    support();
+    if (p.hidden) return;
+    const d = document.createElement("dialog");
+    d.style.cssText = "width:92%;max-width:460px;background:#0b3d2e;color:#f3ecd8;border:2px solid #ffd76a;border-radius:14px";
+    const x = document.createElement("button");
+    x.textContent = "✖";
+    x.onclick = () => d.close();
+    d.append(x, document.querySelector("#m .dk"));
+    d.onclose = () => { d.remove(); render(); };
+    p.append(d);
+    d.showModal();
+  };
+})();
+  </script>
 </body>
 </html>
