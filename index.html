@@ -1,4 +1,4 @@
-const CACHE = "noor-quran-v5";
+
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -165,6 +165,7 @@ async function loadReciters() {
         } catch { failed++; }
       }
       progress = ++done + " / " + a.length;
+            if (done % 20 === 0) put("full2", saved);
       const spin = document.querySelector("#m .spin");
       if (spin && !opened) spin.textContent = t("load") + " " + progress;
     }
