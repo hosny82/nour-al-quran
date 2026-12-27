@@ -26,6 +26,7 @@ a{color:#e9c46a}
 #player{position:fixed;inset:0;z-index:20;background:#0b3d2e;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));overflow:auto;text-align:center}
 #player[hidden]{display:none}
 #back{align-self:flex-start;font-size:22px}
+html[dir="ltr"] #back{transform:scaleX(-1)}
 #logo{width:min(92vw,460px);height:auto;max-height:46vh;border-radius:0;object-fit:contain}
 #now{font-size:20px;color:#e9c46a;display:flex;flex-direction:column;align-items:center;gap:5px}
 .pbar,.ctl{width:100%;max-width:460px;display:flex;align-items:center;justify-content:center;gap:14px;direction:ltr}
@@ -101,7 +102,11 @@ const put = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch {} };
 
 let lang = get("lang", "ar");
 let favs = get("favs", []);
-let view = "home";
+if (!Array.isArray(favs)) favs = [];
+let view = "rec";
+let opened = null;
+let loading = null;
+let progress = "";
 let list = [];
 let surahs = [];
 let seq = 0;
@@ -129,8 +134,15 @@ async function api(p) {
   }
 }
 
-async function reciters() {
-  if (list.length) return list;
+const isFull = x => /hafs/i.test(x.slug || "") && Array.isArray(x.surahs) && x.surahs.length === 114;
+
+// يعرض فقط القرّاء الذين لديهم 114 سورة برواية حفص (تُحفظ نتيجة الفحص أسبوعاً)
+function reciters() {
+  if (list.length) return Promise.resolve(list);
+  return loading || (loading = loadReciters().finally(() => { loading = null; }));
+}
+
+async function loadReciters() {
   const a = [];
   let p = 1, n = 1;
   do {
@@ -139,7 +151,30 @@ async function reciters() {
     a.push(...j.data);
     n = (j.pagination && j.pagination.totalPages) || 1;
   } while (++p <= n);
-  return (list = a);
+
+  let saved = get("full", null);
+  if (!saved || !saved.map || Date.now() - saved.time > 7 * 864e5) saved = { time: Date.now(), map: {} };
+  let i = 0, done = 0, failed = 0;
+  const worker = async () => {
+    while (i < a.length) {
+      const r = a[i++];
+      if (!(r.slug in saved.map)) {
+        try {
+          const d = (await api("/reciters/" + r.slug)).data;
+          saved.map[r.slug] = (d.recitations || []).some(isFull);
+        } catch { failed++; }
+      }
+      progress = ++done + " / " + a.length;
+      const spin = document.querySelector("#m .spin");
+      if (spin && !opened) spin.textContent = t("load") + " " + progress;
+    }
+  };
+  await Promise.all([1, 2, 3, 4].map(worker));
+  put("full", saved);
+  const full = a.filter(r => saved.map[r.slug]);
+  if (!full.length && failed) throw new Error("Check failed");
+  if (!failed) list = full;
+  return full;
 }
 
 function card(r) {
@@ -172,6 +207,8 @@ function errBlock(msg, retry) {
 
 async function open_(r) {
   const id = ++seq;
+  opened = r;
+  if (!(history.state && (history.state.s || history.state.p))) history.pushState({ s: 1 }, "");
   $("m").replaceChildren(el("p", t("load"), { className: "spin" }));
   try {
     const d = (await api("/reciters/" + r.slug)).data;
@@ -182,7 +219,7 @@ async function open_(r) {
     if (id !== seq) return;
 
     const recitations = Array.isArray(d.recitations) ? d.recitations : [];
-    const recs = recitations.filter(x => /hafs/i.test(x.slug || "") && Array.isArray(x.surahs) && x.surahs.length === 114);
+    const recs = recitations.filter(isFull);
     $("m").replaceChildren(card(r));
     if (!recs.length) {
       add(el("p", t("empty")));
@@ -251,8 +288,7 @@ async function play(r, x, n) {
   }
 }
 
-function support() {
-  seq++;
+function supportCard() {
   const c = el("div", null, { className: "card dk" });
   c.append(el("h2", t("support")));
   c.append(el("b", "USDT · BSC (BEP20)"));
@@ -268,7 +304,12 @@ function support() {
   };
   c.append(b);
   c.append(el("p", t("warn")));
-  $("m").replaceChildren(c);
+  return c;
+}
+function support() {
+  seq++;
+  opened = null;
+  $("m").replaceChildren(supportCard());
 }
 
 async function render() {
@@ -282,11 +323,12 @@ async function render() {
 
   const navBtns = ["rec", "adhkar", "fav"].map(v => {
     const b = el("button", t(v), { className: v === view ? "on" : "" });
-    b.onclick = () => { view = v; render(); };
+    b.onclick = () => { view = v; opened = null; render(); };
     return b;
   });
   $("nav").replaceChildren(...navBtns);
   $("m").replaceChildren();
+  if (opened) return open_(opened);
 
   if (view === "adhkar") {
     DK.forEach(([x, n]) => {
@@ -336,7 +378,15 @@ $("seek").oninput = () => {
 };
 $("support").onclick = support;
 $("back").onclick = () => history.back();
-window.onpopstate = closePlayer;
+window.onpopstate = () => {
+  if (!$("player").hidden) {
+    document.querySelectorAll("dialog").forEach(d => d.remove());
+    closePlayer();
+  } else {
+    opened = null;
+    render();
+  }
+};
 $("prev").onclick = () => step(-1);
 $("next").onclick = () => step(1);
 for (const k of ["one", "all"]) $(k).onclick = () => {
@@ -349,6 +399,7 @@ $("lang").onclick = () => {
   render();
 };
 $("q").oninput = () => {
+  opened = null;
   if (view === "adhkar") view = "rec";
   render();
 };
@@ -356,6 +407,7 @@ $("q").oninput = () => {
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});
 }
+if (history.state) history.replaceState(null, "");
 render();
 </script>
   <script>
@@ -402,15 +454,14 @@ render();
   }).observe(p, { attributes: true, attributeFilter: ["hidden"] });
 
   s.onclick = () => {
-    support();
-    if (p.hidden) return;
+    if (p.hidden) return support();
     const d = document.createElement("dialog");
     d.style.cssText = "width:92%;max-width:460px;background:#0b3d2e;color:#f3ecd8;border:2px solid #ffd76a;border-radius:14px";
     const x = document.createElement("button");
     x.textContent = "✖";
     x.onclick = () => d.close();
-    d.append(x, document.querySelector("#m .dk"));
-    d.onclose = () => { d.remove(); render(); };
+    d.append(x, supportCard());
+    d.onclose = () => d.remove();
     p.append(d);
     d.showModal();
   };
