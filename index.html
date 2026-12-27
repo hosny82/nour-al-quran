@@ -412,5 +412,38 @@ render();
   };
 })();
   </script>
+  <script>
+(() => {
+  const btn = document.getElementById("lang");
+  const flags = { ar: "sa", fr: "fr", en: "gb" };
+  let menu = null;
+  const shut = () => { if (menu) menu.remove(); menu = null; };
+
+  btn.onclick = e => {
+    e.stopPropagation();
+    if (menu) return shut();
+    const r = btn.getBoundingClientRect();
+    menu = document.createElement("div");
+    menu.style.cssText = `position:fixed;z-index:30;top:${r.bottom + 6}px;left:${r.left}px;display:flex;flex-direction:column;gap:6px`;
+    Object.keys(flags).filter(k => k !== lang).forEach(k => {
+      const b = document.createElement("button");
+      b.setAttribute("aria-label", k);
+      b.style.cssText = `width:66px;height:44px;border:1px solid #e9c46a;border-radius:10px;background:#f3ecd8 url(https://flagcdn.com/w160/${flags[k]}.png) center/cover`;
+      b.onclick = () => {
+        lang = k;
+        put("lang", k);
+        shut();
+        render();
+      };
+      menu.append(b);
+    });
+    document.body.append(menu);
+  };
+
+  document.addEventListener("click", shut);
+  window.addEventListener("scroll", shut);
+  window.addEventListener("popstate", shut);
+})();
+</script>
 </body>
 </html>
