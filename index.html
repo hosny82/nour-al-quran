@@ -50,7 +50,11 @@ h1{font-size:24px}
 nav{gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 nav button{font-size:18px;font-weight:700;padding:12px 4px;color:#f3ecd8;background:#124f3c;border:2px solid #2c6e57;border-radius:12px}
 nav button.on{background:#e9c46a;color:#07261d;border:2px solid #ffd76a}
-</style>
+<header h1{white-space:nowrap;font-size:22px}
+#support{font-size:15px;min-width:0;flex:1}
+#lang{position:relative;width:74px;min-width:74px;height:50px;flex:none;background-color:#124f3c;background-repeat:no-repeat;background-size:44px 29px;background-position:8px center;border:2px solid #ffd76a;border-radius:12px}
+#lang::after{content:"▾";position:absolute;right:6px;top:50%;transform:translateY(-50%);color:#ffd76a;font-size:16px}
+  /style>
 </head>
 <body>
 <header>
@@ -424,11 +428,11 @@ render();
     if (menu) return shut();
     const r = btn.getBoundingClientRect();
     menu = document.createElement("div");
-    menu.style.cssText = `position:fixed;z-index:30;top:${r.bottom + 6}px;left:${r.left}px;display:flex;flex-direction:column;gap:6px`;
+        menu.style.cssText = `position:fixed;z-index:30;top:${r.bottom + 6}px;left:${r.left}px;width:${r.width}px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;background:#124f3c;border:2px solid #ffd76a;border-radius:12px`;
     Object.keys(flags).filter(k => k !== lang).forEach(k => {
       const b = document.createElement("button");
       b.setAttribute("aria-label", k);
-      b.style.cssText = `width:66px;height:44px;border:1px solid #e9c46a;border-radius:10px;background:#f3ecd8 url(https://flagcdn.com/w160/${flags[k]}.png) center/cover`;
+            b.style.cssText = `width:54px;height:36px;padding:0;border:1px solid #e9c46a;border-radius:8px;background:#f3ecd8 url(https://flagcdn.com/w160/${flags[k]}.png) center/cover`;
       b.onclick = () => {
         lang = k;
         put("lang", k);
